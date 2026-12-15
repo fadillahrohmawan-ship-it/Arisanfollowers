@@ -1,0 +1,1492 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arisan Followers - Sistem Undian Sosial Media</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Canvas Confetti untuk efek perayaan -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        @keyframes pulse-fast {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.03); }
+        }
+        .animate-shuffling {
+            animation: pulse-fast 0.2s infinite;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Navbar -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="bg-gradient-to-tr from-pink-500 via-purple-500 to-indigo-500 p-2 rounded-xl text-white shadow-md">
+                    <i data-lucide="users" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg sm:text-xl bg-clip-text text-transparent bg-gradient-to-r from-purple-600 to-pink-600">
+                        Arisan Followers
+                    </h1>
+                    <p class="text-xs text-slate-500 hidden sm:block">Sistem Antrean Berurutan &bull; Batch 1 (Maks. 100 Akun)</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <!-- Mode Switcher: Peserta vs Admin -->
+                <div class="bg-slate-100 p-1 rounded-xl flex items-center text-xs font-semibold mr-1">
+                    <button onclick="switchMode('participant')" id="btnModeParticipant" class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-white text-purple-600 shadow-sm transition flex items-center gap-1.5">
+                        <i data-lucide="user-check" class="w-3.5 h-3.5"></i>
+                        <span>Form Peserta</span>
+                    </button>
+                    <button onclick="switchMode('admin')" id="btnModeAdmin" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5">
+                        <i data-lucide="shield" class="w-3.5 h-3.5"></i>
+                        <span>Panel Admin</span>
+                    </button>
+                </div>
+
+                <button onclick="openAdminSettingsModal()" id="btnAdminSettings" class="hidden text-sm font-medium text-slate-600 hover:text-purple-600 p-2 sm:px-3 sm:py-2 rounded-lg hover:bg-slate-100 transition items-center gap-1.5" title="Pengaturan Akun Admin">
+                    <i data-lucide="settings" class="w-4 h-4"></i>
+                    <span class="hidden md:inline">Akun</span>
+                </button>
+                <button onclick="openRulesModal()" class="text-sm font-medium text-slate-600 hover:text-purple-600 p-2 sm:px-3 sm:py-2 rounded-lg hover:bg-slate-100 transition flex items-center gap-1.5" title="Cara Kerja">
+                    <i data-lucide="info" class="w-4 h-4"></i>
+                    <span class="hidden md:inline">Cara Kerja</span>
+                </button>
+                <button onclick="resetAllData()" id="btnAdminReset" class="hidden text-sm font-medium text-rose-600 hover:bg-rose-50 p-2 sm:px-3 sm:py-2 rounded-lg transition items-center gap-1.5" title="Reset Data">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    <span class="hidden md:inline">Reset</span>
+                </button>
+                <button onclick="logoutAdmin()" id="btnAdminLogout" class="hidden text-sm font-medium text-slate-600 hover:text-rose-600 hover:bg-rose-50 p-2 sm:px-3 sm:py-2 rounded-lg transition items-center gap-1.5" title="Keluar Admin">
+                    <i data-lucide="log-out" class="w-4 h-4"></i>
+                    <span class="hidden md:inline">Keluar</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- VIEW 1: INTERFACE PESERTA (SIMPLE & BERSIH) -->
+    <section id="participantView" class="flex-grow max-w-lg w-full mx-auto px-4 py-8 sm:py-10 flex flex-col justify-center">
+        
+        <!-- Kartu Pendaftaran Peserta -->
+        <div id="participantFormCard" class="bg-white rounded-3xl border border-slate-200 shadow-xl p-6 sm:p-8 relative overflow-hidden">
+            <div class="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-500"></div>
+            
+            <div class="text-center mb-6">
+                <span id="participantSlotBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-50 text-purple-700 text-xs font-bold mb-3 border border-purple-100">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Kuota Batch 1: 0/100 Terisi
+                </span>
+                <h2 class="text-2xl font-extrabold text-slate-900">Daftar Arisan Followers</h2>
+                <p class="text-sm text-slate-500 mt-1">Isi data di bawah ini untuk mengamankan nomor urut antrean Anda.</p>
+            </div>
+
+            <form id="publicRegisterForm" onsubmit="submitPublicRegistration(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nama Lengkap / Panggilan <span class="text-rose-500">*</span></label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                            <i data-lucide="user" class="w-4 h-4"></i>
+                        </span>
+                        <input type="text" id="pubName" placeholder="Masukkan nama Anda" required
+                            class="w-full rounded-xl border border-slate-300 pl-10 pr-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Email Aktif <span class="text-rose-500">*</span></label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                            <i data-lucide="mail" class="w-4 h-4"></i>
+                        </span>
+                        <input type="email" id="pubEmail" placeholder="nama@email.com" required
+                            class="w-full rounded-xl border border-slate-300 pl-10 pr-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nomor WhatsApp <span class="text-rose-500">*</span></label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                            <i data-lucide="phone" class="w-4 h-4"></i>
+                        </span>
+                        <input type="tel" id="pubWhatsapp" placeholder="Contoh: 081234567890" required
+                            class="w-full rounded-xl border border-slate-300 pl-10 pr-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-5 gap-3 pt-1">
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Platform <span class="text-rose-500">*</span></label>
+                        <select id="pubPlatform" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 bg-slate-50">
+                            <option value="Instagram">Instagram</option>
+                            <option value="TikTok">TikTok</option>
+                            <option value="YouTube">YouTube</option>
+                        </select>
+                    </div>
+                    <div class="sm:col-span-3">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Username Akun <span class="text-rose-500">*</span></label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 font-medium">@</span>
+                            <input type="text" id="pubUsername" placeholder="username_anda" required
+                                class="w-full rounded-xl border border-slate-300 pl-8 pr-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pilihan Target Interaksi (Maksimal 2 dari 3 opsi) -->
+                <div class="pt-1">
+                    <div class="flex items-center justify-between mb-2">
+                        <label class="block text-xs font-semibold text-slate-700">Target Interaksi <span class="text-rose-500">*</span></label>
+                        <span id="actionCounterBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-purple-50 text-purple-600">Pilih Maks. 2 (0/2)</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <label class="cursor-pointer relative flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 hover:border-purple-400 bg-slate-50/70 transition select-none has-[:checked]:border-purple-600 has-[:checked]:bg-purple-50/70">
+                            <input type="checkbox" name="pubActions" value="Follow Akun" onchange="handleActionCheckbox(this)" class="w-4 h-4 text-purple-600 rounded border-slate-300 focus:ring-purple-500">
+                            <span class="text-xs font-semibold text-slate-700">Follow Akun</span>
+                        </label>
+                        <label class="cursor-pointer relative flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 hover:border-purple-400 bg-slate-50/70 transition select-none has-[:checked]:border-purple-600 has-[:checked]:bg-purple-50/70">
+                            <input type="checkbox" name="pubActions" value="Like & Comment" onchange="handleActionCheckbox(this)" class="w-4 h-4 text-purple-600 rounded border-slate-300 focus:ring-purple-500">
+                            <span class="text-xs font-semibold text-slate-700">Like & Comment</span>
+                        </label>
+                        <label class="cursor-pointer relative flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 hover:border-purple-400 bg-slate-50/70 transition select-none has-[:checked]:border-purple-600 has-[:checked]:bg-purple-50/70">
+                            <input type="checkbox" name="pubActions" value="Share Link" onchange="handleActionCheckbox(this)" class="w-4 h-4 text-purple-600 rounded border-slate-300 focus:ring-purple-500">
+                            <span class="text-xs font-semibold text-slate-700">Share Link</span>
+                        </label>
+                    </div>
+                </div>
+
+                <button type="submit" id="btnPublicSubmit" class="w-full mt-2 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white font-bold py-3 px-4 rounded-xl shadow-lg shadow-purple-500/25 transform active:scale-[0.99] transition flex items-center justify-center gap-2 text-sm">
+                    <i data-lucide="send" class="w-4 h-4"></i>
+                    Daftar & Ambil Nomor Urut
+                </button>
+            </form>
+        </div>
+
+        <!-- Kartu Tiket Sukses Setelah Peserta Mendaftar -->
+        <div id="participantTicketCard" class="hidden bg-white rounded-3xl border border-emerald-200 shadow-xl p-6 sm:p-8 text-center relative overflow-hidden">
+            <div class="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-emerald-400 to-teal-500"></div>
+            
+            <div class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-4">
+                <i data-lucide="check-circle-2" class="w-9 h-9"></i>
+            </div>
+            <h2 class="text-2xl font-extrabold text-slate-900">Pendaftaran Berhasil!</h2>
+            <p class="text-sm text-slate-500 mt-1">Simpan bukti nomor urut arisan Batch 1 Anda di bawah ini:</p>
+
+            <div class="my-6 bg-slate-50 border border-slate-200 rounded-2xl p-5">
+                <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Nomor Urut Antrean Anda</p>
+                <p id="ticketQueueNumber" class="text-5xl font-black text-purple-600 my-1">#1</p>
+                <div class="mt-4 pt-4 border-t border-slate-200/80 text-left space-y-2 text-xs">
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">Nama Peserta:</span>
+                        <span id="ticketName" class="font-bold text-slate-800">-</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">Akun Target:</span>
+                        <span id="ticketAccount" class="font-bold text-purple-600">-</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">Pilihan Aksi:</span>
+                        <span id="ticketActions" class="font-bold text-emerald-600">-</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">WhatsApp:</span>
+                        <span id="ticketWa" class="font-semibold text-slate-700">-</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">Email:</span>
+                        <span id="ticketEmail" class="font-semibold text-slate-700">-</span>
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="resetPublicForm()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 px-4 rounded-xl transition text-sm">
+                Daftarkan Peserta Lain
+            </button>
+        </div>
+
+        <!-- Info Giliran Berjalan Saat Ini untuk Peserta -->
+        <div class="mt-6 bg-white/80 backdrop-blur border border-slate-200 rounded-2xl p-4 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="p-2.5 bg-amber-100 text-amber-600 rounded-xl">
+                    <i data-lucide="bell-ring" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <p class="text-xs font-semibold text-slate-500">Giliran Follow Saat Ini:</p>
+                    <p id="publicCurrentTurn" class="text-sm font-bold text-slate-800">Menunggu Putaran #1</p>
+                </div>
+            </div>
+            <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600">Batch 1</span>
+        </div>
+
+    </section>
+
+    <!-- VIEW 1.5: LOGIN ADMIN (WA & PASSWORD) -->
+    <section id="adminLoginView" class="hidden flex-grow max-w-md w-full mx-auto px-4 py-10 flex flex-col justify-center">
+        <div class="bg-white rounded-3xl border border-slate-200 shadow-xl p-6 sm:p-8 relative overflow-hidden">
+            <div class="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-slate-800 via-purple-600 to-indigo-600"></div>
+            
+            <div class="text-center mb-6">
+                <div class="w-14 h-14 rounded-2xl bg-purple-100 text-purple-600 flex items-center justify-center mx-auto mb-3 shadow-sm">
+                    <i data-lucide="lock" class="w-7 h-7"></i>
+                </div>
+                <h2 class="text-xl font-extrabold text-slate-900">Login Panel Admin</h2>
+                <p class="text-xs text-slate-500 mt-1">Masukkan Nomor WhatsApp & Password Admin untuk mengelola arisan.</p>
+            </div>
+
+            <form onsubmit="handleAdminLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nomor WhatsApp Admin</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                            <i data-lucide="phone" class="w-4 h-4"></i>
+                        </span>
+                        <input type="tel" id="loginAdminWa" placeholder="081234567890" required
+                            class="w-full rounded-xl border border-slate-300 pl-10 pr-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 transition">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Password Admin</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                            <i data-lucide="key-round" class="w-4 h-4"></i>
+                        </span>
+                        <input type="password" id="loginAdminPass" placeholder="••••••••" required
+                            class="w-full rounded-xl border border-slate-300 pl-10 pr-10 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 transition">
+                        <button type="button" onclick="togglePasswordVisibility('loginAdminPass', 'eyeIconLogin')" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600">
+                            <i id="eyeIconLogin" data-lucide="eye" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3 text-[11px] text-slate-500 flex items-start gap-2">
+                    <i data-lucide="info" class="w-4 h-4 text-purple-500 shrink-0 mt-0.5"></i>
+                    <div>
+                        <p class="font-semibold text-slate-700">Akses Default Awal:</p>
+                        <p>WA: <span id="hintDefaultWa" class="font-mono font-bold text-slate-700">081234567890</span> &bull; Pass: <span class="font-mono font-bold text-slate-700">admin123</span></p>
+                        <p class="text-[10px] text-slate-400 mt-0.5">(Bisa diubah di menu Pengaturan Akun setelah masuk)</p>
+                    </div>
+                </div>
+
+                <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 px-4 rounded-xl shadow-lg transition flex items-center justify-center gap-2 text-sm">
+                    <i data-lucide="log-in" class="w-4 h-4"></i>
+                    Masuk ke Panel Admin
+                </button>
+            </form>
+        </div>
+    </section>
+
+    <!-- VIEW 2: PANEL ADMIN (Main Content) -->
+    <main id="adminView" class="hidden flex-grow max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        
+        <!-- Statistik Ringkas -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mb-6">
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-3">
+                <div class="p-3 bg-blue-50 text-blue-600 rounded-xl">
+                    <i data-lucide="user-plus" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <p class="text-xs text-slate-500 font-medium">Slot Batch 1</p>
+                    <p id="statTotal" class="text-xl font-bold text-slate-800">0/100</p>
+                </div>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-3">
+                <div class="p-3 bg-amber-50 text-amber-600 rounded-xl">
+                    <i data-lucide="clock" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <p class="text-xs text-slate-500 font-medium">Menunggu Giliran</p>
+                    <p id="statRemaining" class="text-xl font-bold text-slate-800">0</p>
+                </div>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-3">
+                <div class="p-3 bg-emerald-50 text-emerald-600 rounded-xl">
+                    <i data-lucide="check-circle" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <p class="text-xs text-slate-500 font-medium">Sudah Dapat</p>
+                    <p id="statWinners" class="text-xl font-bold text-slate-800">0</p>
+                </div>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-3">
+                <div class="p-3 bg-purple-50 text-purple-600 rounded-xl">
+                    <i data-lucide="trending-up" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <p class="text-xs text-slate-500 font-medium">Potensi Followers</p>
+                    <p id="statPotential" class="text-xl font-bold text-purple-600">+0</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            <!-- Kolom Kiri: Input & Daftar Peserta (5 Kolom) -->
+            <div class="lg:col-span-5 flex flex-col gap-6">
+                
+                <!-- Form Tambah Peserta -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="font-bold text-base text-slate-800 flex items-center gap-2">
+                            <i data-lucide="plus-circle" class="w-5 h-5 text-purple-600"></i>
+                            Tambah Peserta (Admin)
+                        </h2>
+                        <button onclick="toggleBulkInput()" id="btnToggleBulk" class="text-xs font-semibold text-purple-600 hover:underline">
+                            Input Massal (Banyak)
+                        </button>
+                    </div>
+
+                    <!-- Single Input Mode -->
+                    <form id="singleForm" onsubmit="addSingleParticipant(event)" class="space-y-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">Nama Peserta</label>
+                                <input type="text" id="nameInput" placeholder="Nama lengkap" required
+                                    class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">No. WhatsApp</label>
+                                <input type="tel" id="waInput" placeholder="0812xxxx" required
+                                    class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 mb-1">Email Aktif</label>
+                            <input type="email" id="emailInput" placeholder="email@contoh.com" required
+                                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500">
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">Platform</label>
+                                <select id="platformSelect" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 bg-slate-50">
+                                    <option value="Instagram">Instagram (@username)</option>
+                                    <option value="TikTok">TikTok (@username)</option>
+                                    <option value="YouTube">YouTube (Channel)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">Username Akun</label>
+                                <div class="relative">
+                                    <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 font-medium">@</span>
+                                    <input type="text" id="usernameInput" placeholder="budi_santoso" required
+                                        class="w-full rounded-xl border border-slate-300 pl-8 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500">
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 mb-1.5">Target Interaksi (Maks. 2)</label>
+                            <div class="grid grid-cols-3 gap-1.5">
+                                <label class="cursor-pointer flex items-center gap-1.5 p-2 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 has-[:checked]:border-purple-600 has-[:checked]:bg-purple-50">
+                                    <input type="checkbox" name="adminActions" value="Follow Akun" onchange="handleAdminActionCheckbox(this)" checked class="rounded text-purple-600">
+                                    <span class="truncate">Follow Akun</span>
+                                </label>
+                                <label class="cursor-pointer flex items-center gap-1.5 p-2 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 has-[:checked]:border-purple-600 has-[:checked]:bg-purple-50">
+                                    <input type="checkbox" name="adminActions" value="Like & Comment" onchange="handleAdminActionCheckbox(this)" class="rounded text-purple-600">
+                                    <span class="truncate">Like & Com</span>
+                                </label>
+                                <label class="cursor-pointer flex items-center gap-1.5 p-2 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 has-[:checked]:border-purple-600 has-[:checked]:bg-purple-50">
+                                    <input type="checkbox" name="adminActions" value="Share Link" onchange="handleAdminActionCheckbox(this)" class="rounded text-purple-600">
+                                    <span class="truncate">Share Link</span>
+                                </label>
+                            </div>
+                        </div>
+                        <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 px-4 rounded-xl transition flex items-center justify-center gap-2 text-sm shadow-sm">
+                            <i data-lucide="user-plus" class="w-4 h-4"></i>
+                            Masukkan ke Antrean
+                        </button>
+                    </form>
+
+                    <!-- Bulk Input Mode (Hidden by default) -->
+                    <form id="bulkForm" onsubmit="addBulkParticipants(event)" class="space-y-3 hidden">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 mb-1">Platform Default</label>
+                            <select id="bulkPlatformSelect" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 bg-slate-50">
+                                <option value="Instagram">Instagram</option>
+                                <option value="TikTok">TikTok</option>
+                                <option value="YouTube">YouTube</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 mb-1">Daftar Username (Pisahkan dengan baris baru / Enter)</label>
+                            <textarea id="bulkTextarea" rows="4" placeholder="@andi_pratama&#10;@siti_nurhaliza&#10;@rudi_gaming" required
+                                class="w-full rounded-xl border border-slate-300 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"></textarea>
+                        </div>
+                        <button type="submit" class="w-full bg-purple-600 hover:bg-purple-700 text-white font-semibold py-2.5 px-4 rounded-xl transition flex items-center justify-center gap-2 text-sm shadow-sm">
+                            <i data-lucide="users" class="w-4 h-4"></i>
+                            Tambahkan Semua
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Daftar Peserta -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex-grow flex flex-col">
+                    <div class="flex items-center justify-between mb-3">
+                        <h2 class="font-bold text-base text-slate-800">Daftar Antrean (No. Urut)</h2>
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="exportToCSV()" title="Download Data CSV/Excel" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold px-2.5 py-1 rounded-lg transition flex items-center gap-1">
+                                <i data-lucide="download" class="w-3.5 h-3.5"></i> CSV
+                            </button>
+                            <span id="badgeCount" class="bg-slate-100 text-slate-700 text-xs font-bold px-2.5 py-1 rounded-full">0/100 Akun</span>
+                        </div>
+                    </div>
+
+                    <!-- Kolom Pencarian Peserta Admin -->
+                    <div class="relative mb-3">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+                            <i data-lucide="search" class="w-3.5 h-3.5"></i>
+                        </span>
+                        <input type="text" id="adminSearchInput" oninput="renderParticipantList()" placeholder="Cari nama, @username, atau No. WA..."
+                            class="w-full rounded-xl border border-slate-200 pl-8 pr-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-purple-500 bg-slate-50">
+                    </div>
+                    
+                    <!-- Filter Tabs -->
+                    <div class="flex gap-1 bg-slate-100 p-1 rounded-xl mb-3 text-xs font-medium">
+                        <button onclick="setFilter('all')" id="tabAll" class="flex-1 py-1.5 rounded-lg bg-white text-slate-800 shadow-sm transition">Semua</button>
+                        <button onclick="setFilter('waiting')" id="tabWaiting" class="flex-1 py-1.5 rounded-lg text-slate-600 hover:text-slate-800 transition">Antrean</button>
+                        <button onclick="setFilter('won')" id="tabWon" class="flex-1 py-1.5 rounded-lg text-slate-600 hover:text-slate-800 transition">Selesai</button>
+                    </div>
+
+                    <!-- List Container -->
+                    <div id="participantList" class="space-y-2 max-h-[380px] overflow-y-auto pr-1 flex-grow">
+                        <!-- Rendered via JS -->
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Kolom Kanan: Giliran Berurutan & Hasil (7 Kolom) -->
+            <div class="lg:col-span-7 flex flex-col gap-6">
+                
+                <!-- Papan Giliran Berurutan -->
+                <div class="bg-gradient-to-br from-indigo-900 via-purple-900 to-slate-900 text-white p-6 sm:p-8 rounded-3xl shadow-xl relative overflow-hidden">
+                    <!-- Decorative circles -->
+                    <div class="absolute -top-24 -right-24 w-64 h-64 bg-pink-500 rounded-full mix-blend-multiply filter blur-3xl opacity-30"></div>
+                    <div class="absolute -bottom-24 -left-24 w-64 h-64 bg-indigo-500 rounded-full mix-blend-multiply filter blur-3xl opacity-30"></div>
+
+                    <div class="relative z-10 text-center">
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-pink-300 text-xs font-semibold tracking-wide uppercase mb-4 border border-white/10">
+                            <i data-lucide="list-ordered" class="w-3.5 h-3.5"></i> Batch 1 &bull; Putaran #<span id="roundNumber">1</span>
+                        </span>
+
+                        <!-- Display Box Giliran Berikutnya -->
+                        <div id="spinnerBox" class="my-4 bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-6 sm:p-8 min-h-[160px] flex flex-col items-center justify-center transition-all">
+                            <div id="spinnerIcon" class="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center mb-3 text-purple-300">
+                                <i data-lucide="user-check" class="w-6 h-6"></i>
+                            </div>
+                            <h3 id="spinnerDisplay" class="text-2xl sm:text-4xl font-extrabold tracking-tight text-white break-all">
+                                Memuat Antrean...
+                            </h3>
+                            <p id="spinnerSubtext" class="text-sm text-purple-200 mt-2">
+                                Giliran diproses sesuai urutan nomor pendaftaran (No. 1 - 100)
+                            </p>
+                        </div>
+
+                        <!-- Kontrol Giliran -->
+                        <div class="flex flex-col sm:flex-row items-center justify-center gap-3 mt-6">
+                            <div class="flex items-center gap-2 bg-white/10 px-4 py-2.5 rounded-xl border border-white/15 w-full sm:w-auto justify-between">
+                                <label for="winnerCountInput" class="text-xs text-purple-200 font-medium">Giliran/Putaran:</label>
+                                <select id="winnerCountInput" onchange="updateNextQueuePreview()" class="bg-transparent text-white font-bold text-sm focus:outline-none cursor-pointer">
+                                    <option value="1" class="text-slate-900">1 Orang</option>
+                                    <option value="2" class="text-slate-900">2 Orang</option>
+                                    <option value="3" class="text-slate-900">3 Orang</option>
+                                    <option value="5" class="text-slate-900">5 Orang</option>
+                                    <option value="10" class="text-slate-900">10 Orang</option>
+                                </select>
+                            </div>
+
+                            <button id="btnDraw" onclick="processNextQueue()" class="w-full sm:w-auto flex-grow sm:flex-grow-0 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white font-bold py-3 px-8 rounded-xl shadow-lg shadow-emerald-500/30 transform active:scale-95 transition flex items-center justify-center gap-2 text-base">
+                                <i data-lucide="arrow-right-circle" class="w-5 h-5"></i>
+                                Tetapkan Giliran Berikutnya
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Papan Pengumuman & Tugas Follow -->
+                <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm flex-grow">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100">
+                        <div>
+                            <h2 class="font-bold text-base text-slate-800 flex items-center gap-2">
+                                <i data-lucide="clipboard-check" class="w-5 h-5 text-emerald-600"></i>
+                                Riwayat Giliran & Tugas Follow
+                            </h2>
+                            <p class="text-xs text-slate-500">Semua peserta Batch 1 wajib mem-follow akun di bawah ini</p>
+                        </div>
+                        <button onclick="copyAnnouncement()" class="bg-purple-50 hover:bg-purple-100 text-purple-700 font-semibold text-xs px-3.5 py-2 rounded-xl transition flex items-center justify-center gap-1.5 self-start sm:self-auto">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                            Salin Pengumuman Grup
+                        </button>
+                    </div>
+
+                    <!-- List Pemenang -->
+                    <div id="winnersHistoryList" class="space-y-3">
+                        <!-- Rendered via JS -->
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Custom Toast / Message Box (Pengganti alert) -->
+    <div id="toastBox" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-3 text-sm font-medium">
+            <i id="toastIcon" data-lucide="check-circle" class="w-5 h-5 text-emerald-400"></i>
+            <span id="toastMessage">Pesan notifikasi</span>
+        </div>
+    </div>
+
+    <!-- Modal Cara Kerja & Konfirmasi Reset -->
+    <div id="modalOverlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div id="modalContent" class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl transform scale-95 transition-all">
+            <!-- Dynamic Content -->
+        </div>
+    </div>
+
+    <script>
+        // Konstanta Batas Maksimal Batch 1
+        const MAX_BATCH_PARTICIPANTS = 100;
+
+        // State Aplikasi
+        let participants = [];
+        let winnersHistory = [];
+        let currentFilter = 'all';
+        let currentMode = 'participant'; // Default tampilkan form peserta yang simple
+        let isAdminAuthenticated = false;
+        let adminCredentials = {
+            whatsapp: '081234567890',
+            password: 'admin123'
+        };
+
+        // Data Awal (Contoh urutan 1 - 6 lengkap dengan nama, email, WA)
+        const defaultParticipants = [
+            { id: '1', name: 'Andi Pratama', email: 'andi.pratama@gmail.com', whatsapp: '081234567801', username: 'creative_studio', platform: 'Instagram', won: false, round: null },
+            { id: '2', name: 'Siti Rahmawati', email: 'siti.rahma@gmail.com', whatsapp: '081234567802', username: 'kuliner_nusantara', platform: 'TikTok', won: false, round: null },
+            { id: '3', name: 'Budi Santoso', email: 'budi.tech@gmail.com', whatsapp: '081234567803', username: 'tech_id', platform: 'Instagram', won: false, round: null },
+            { id: '4', name: 'Nadia Putri', email: 'nadia.putri@gmail.com', whatsapp: '081234567804', username: 'hijab_daily', platform: 'TikTok', won: false, round: null }
+        ];
+
+        // Inisialisasi Aplikasi
+        window.onload = function() {
+            loadData();
+            lucide.createIcons();
+            switchMode('participant');
+            renderAll();
+        };
+
+        // Switch Mode Tampilan (Form Peserta vs Panel Admin)
+        function switchMode(mode) {
+            currentMode = mode;
+            const participantView = document.getElementById('participantView');
+            const adminLoginView = document.getElementById('adminLoginView');
+            const adminView = document.getElementById('adminView');
+            const btnParticipant = document.getElementById('btnModeParticipant');
+            const btnAdmin = document.getElementById('btnModeAdmin');
+            const btnAdminReset = document.getElementById('btnAdminReset');
+            const btnAdminSettings = document.getElementById('btnAdminSettings');
+            const btnAdminLogout = document.getElementById('btnAdminLogout');
+
+            if (mode === 'admin') {
+                participantView.classList.add('hidden');
+
+                btnAdmin.classList.add('bg-white', 'text-purple-600', 'shadow-sm');
+                btnAdmin.classList.remove('text-slate-600');
+
+                btnParticipant.classList.remove('bg-white', 'text-purple-600', 'shadow-sm');
+                btnParticipant.classList.add('text-slate-600');
+
+                if (isAdminAuthenticated) {
+                    adminLoginView.classList.add('hidden');
+                    adminView.classList.remove('hidden');
+                    [btnAdminReset, btnAdminSettings, btnAdminLogout].forEach(btn => {
+                        if (btn) { btn.classList.remove('hidden'); btn.classList.add('flex'); }
+                    });
+                } else {
+                    adminView.classList.add('hidden');
+                    adminLoginView.classList.remove('hidden');
+                    [btnAdminReset, btnAdminSettings, btnAdminLogout].forEach(btn => {
+                        if (btn) { btn.classList.add('hidden'); btn.classList.remove('flex'); }
+                    });
+                }
+            } else {
+                adminView.classList.add('hidden');
+                adminLoginView.classList.add('hidden');
+                participantView.classList.remove('hidden');
+
+                btnParticipant.classList.add('bg-white', 'text-purple-600', 'shadow-sm');
+                btnParticipant.classList.remove('text-slate-600');
+
+                btnAdmin.classList.remove('bg-white', 'text-purple-600', 'shadow-sm');
+                btnAdmin.classList.add('text-slate-600');
+
+                [btnAdminReset, btnAdminSettings, btnAdminLogout].forEach(btn => {
+                    if (btn) { btn.classList.add('hidden'); btn.classList.remove('flex'); }
+                });
+            }
+            lucide.createIcons();
+            renderAll();
+        }
+
+        // Normalisasi format nomor WA (08xxx dan 628xxx dianggap sama)
+        function normalizeWaNumber(wa) {
+            let digits = (wa || '').replace(/[^0-9]/g, '');
+            if (digits.startsWith('62')) digits = '0' + digits.slice(2);
+            return digits;
+        }
+
+        // Proses Login Admin
+        function handleAdminLogin(e) {
+            e.preventDefault();
+            const inputWa = normalizeWaNumber(document.getElementById('loginAdminWa').value);
+            const inputPass = document.getElementById('loginAdminPass').value;
+            const savedWa = normalizeWaNumber(adminCredentials.whatsapp);
+
+            if (inputWa === savedWa && inputPass === adminCredentials.password) {
+                isAdminAuthenticated = true;
+                sessionStorage.setItem('arisan_admin_auth', 'true');
+                document.getElementById('loginAdminPass').value = '';
+                showToast('Login berhasil! Selamat datang di Panel Admin.');
+                switchMode('admin');
+            } else {
+                showToast('Nomor WhatsApp atau Password Admin salah!', 'alert-circle', 'text-rose-400');
+            }
+        }
+
+        // Logout Admin
+        function logoutAdmin() {
+            isAdminAuthenticated = false;
+            sessionStorage.removeItem('arisan_admin_auth');
+            showToast('Anda telah keluar dari Panel Admin.', 'log-out', 'text-slate-300');
+            switchMode('participant');
+        }
+
+        // Toggle Lihat/Sembunyikan Password
+        function togglePasswordVisibility(inputId, iconId) {
+            const input = document.getElementById(inputId);
+            const icon = document.getElementById(iconId);
+            if (!input || !icon) return;
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.setAttribute('data-lucide', 'eye-off');
+            } else {
+                input.type = 'password';
+                icon.setAttribute('data-lucide', 'eye');
+            }
+            lucide.createIcons();
+        }
+
+        // Modal Pengaturan Akun Admin (Ubah WA & Password)
+        function openAdminSettingsModal() {
+            const overlay = document.getElementById('modalOverlay');
+            const content = document.getElementById('modalContent');
+            content.innerHTML = `
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="font-bold text-lg text-slate-800 flex items-center gap-2">
+                        <i data-lucide="shield-check" class="w-5 h-5 text-purple-600"></i>
+                        Pengaturan Akses Admin
+                    </h3>
+                    <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+                </div>
+                <form onsubmit="saveAdminSettings(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nomor WhatsApp Admin</label>
+                        <input type="tel" id="setAdminWa" value="${adminCredentials.whatsapp}" required
+                            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Password Baru</label>
+                        <div class="relative">
+                            <input type="password" id="setAdminPass" value="${adminCredentials.password}" minlength="4" required
+                                class="w-full rounded-xl border border-slate-300 px-3.5 pr-10 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500">
+                            <button type="button" onclick="togglePasswordVisibility('setAdminPass', 'eyeIconSet')" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600">
+                                <i id="eyeIconSet" data-lucide="eye" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="flex gap-2 pt-2">
+                        <button type="button" onclick="closeModal()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2.5 rounded-xl transition text-sm">
+                            Batal
+                        </button>
+                        <button type="submit" class="flex-1 bg-purple-600 hover:bg-purple-700 text-white font-semibold py-2.5 rounded-xl transition text-sm">
+                            Simpan Perubahan
+                        </button>
+                    </div>
+                </form>
+            `;
+            overlay.classList.remove('hidden');
+            overlay.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function saveAdminSettings(e) {
+            e.preventDefault();
+            const newWa = document.getElementById('setAdminWa').value.trim();
+            const newPass = document.getElementById('setAdminPass').value;
+            if (!newWa || !newPass) return;
+
+            adminCredentials = { whatsapp: newWa, password: newPass };
+            localStorage.setItem('arisan_admin_creds', JSON.stringify(adminCredentials));
+            const hintEl = document.getElementById('hintDefaultWa');
+            if (hintEl) hintEl.textContent = newWa;
+
+            closeModal();
+            showToast('Nomor WhatsApp & Password Admin berhasil diperbarui!');
+        }
+
+        // Batasi maksimal 2 opsi centang pada form admin
+        function handleAdminActionCheckbox(checkbox) {
+            const checkedBoxes = document.querySelectorAll('input[name="adminActions"]:checked');
+            if (checkedBoxes.length > 2) {
+                checkbox.checked = false;
+                showToast('Maksimal hanya 2 opsi interaksi yang bisa dipilih!', 'alert-circle', 'text-amber-400');
+            }
+        }
+
+        // Batasi maksimal 2 opsi centang pada form peserta
+        function handleActionCheckbox(checkbox) {
+            const checkedBoxes = document.querySelectorAll('input[name="pubActions"]:checked');
+            if (checkedBoxes.length > 2) {
+                checkbox.checked = false;
+                showToast('Maksimal hanya 2 opsi interaksi yang bisa dicentang!', 'alert-circle', 'text-amber-400');
+                return;
+            }
+            const counterBadge = document.getElementById('actionCounterBadge');
+            if (counterBadge) {
+                counterBadge.textContent = `Pilih Maks. 2 (${checkedBoxes.length}/2)`;
+            }
+        }
+
+        // Submit Form Pendaftaran Peserta (Public Interface)
+        function submitPublicRegistration(e) {
+            e.preventDefault();
+            if (participants.length >= MAX_BATCH_PARTICIPANTS) {
+                showToast(`Maaf, kuota Batch 1 sudah penuh (${MAX_BATCH_PARTICIPANTS} orang)!`, 'alert-circle', 'text-rose-400');
+                return;
+            }
+
+            const name = document.getElementById('pubName').value.trim();
+            const email = document.getElementById('pubEmail').value.trim();
+            const whatsapp = document.getElementById('pubWhatsapp').value.trim();
+            const platform = document.getElementById('pubPlatform').value;
+            const username = cleanUsername(document.getElementById('pubUsername').value);
+            const selectedActions = Array.from(document.querySelectorAll('input[name="pubActions"]:checked')).map(cb => cb.value);
+
+            if (!name || !email || !whatsapp || !username) return;
+
+            if (selectedActions.length === 0) {
+                showToast('Pilih minimal 1 (maksimal 2) opsi interaksi!', 'alert-circle', 'text-amber-400');
+                return;
+            }
+
+            const exists = participants.some(p => p.username.toLowerCase() === username.toLowerCase() && p.platform === platform);
+            if (exists) {
+                showToast(`Akun @${username} sudah terdaftar di ${platform}!`, 'alert-circle', 'text-amber-400');
+                return;
+            }
+
+            participants.push({
+                id: Date.now().toString(),
+                name: name,
+                email: email,
+                whatsapp: whatsapp,
+                username: username,
+                platform: platform,
+                actions: selectedActions,
+                won: false,
+                round: null
+            });
+
+            const queueNo = participants.length;
+            saveData();
+            renderAll();
+
+            // Tampilkan Tiket Nomor Urut
+            document.getElementById('ticketQueueNumber').textContent = `#${queueNo}`;
+            document.getElementById('ticketName').textContent = name;
+            document.getElementById('ticketAccount').textContent = `@${username} (${platform})`;
+            document.getElementById('ticketActions').textContent = selectedActions.join(' & ');
+            document.getElementById('ticketWa').textContent = whatsapp;
+            document.getElementById('ticketEmail').textContent = email;
+
+            document.getElementById('participantFormCard').classList.add('hidden');
+            document.getElementById('participantTicketCard').classList.remove('hidden');
+
+            if (typeof confetti === 'function') {
+                confetti({ particleCount: 50, spread: 50, origin: { y: 0.6 } });
+            }
+            showToast(`Berhasil! Anda mendapatkan Nomor Urut #${queueNo}`);
+        }
+
+        function resetPublicForm() {
+            document.getElementById('publicRegisterForm').reset();
+            const counterBadge = document.getElementById('actionCounterBadge');
+            if (counterBadge) counterBadge.textContent = 'Pilih Maks. 2 (0/2)';
+            document.getElementById('participantTicketCard').classList.add('hidden');
+            document.getElementById('participantFormCard').classList.remove('hidden');
+        }
+
+        // Load dari LocalStorage
+        function loadData() {
+            const savedParticipants = localStorage.getItem('arisan_seq_participants');
+            const savedWinners = localStorage.getItem('arisan_seq_winners');
+            const savedAdminCreds = localStorage.getItem('arisan_admin_creds');
+            const savedSessionAuth = sessionStorage.getItem('arisan_admin_auth');
+            
+            if (savedParticipants) {
+                participants = JSON.parse(savedParticipants);
+            } else {
+                participants = [...defaultParticipants];
+            }
+
+            if (savedWinners) {
+                winnersHistory = JSON.parse(savedWinners);
+            }
+
+            if (savedAdminCreds) {
+                adminCredentials = JSON.parse(savedAdminCreds);
+                const hintEl = document.getElementById('hintDefaultWa');
+                if (hintEl) hintEl.textContent = adminCredentials.whatsapp;
+            }
+
+            if (savedSessionAuth === 'true') {
+                isAdminAuthenticated = true;
+            }
+        }
+
+        // Simpan ke LocalStorage
+        function saveData() {
+            localStorage.setItem('arisan_seq_participants', JSON.stringify(participants));
+            localStorage.setItem('arisan_seq_winners', JSON.stringify(winnersHistory));
+        }
+
+        // Toggle Single vs Bulk Input
+        function toggleBulkInput() {
+            const singleForm = document.getElementById('singleForm');
+            const bulkForm = document.getElementById('bulkForm');
+            const btnToggle = document.getElementById('btnToggleBulk');
+
+            if (singleForm.classList.contains('hidden')) {
+                singleForm.classList.remove('hidden');
+                bulkForm.classList.add('hidden');
+                btnToggle.textContent = 'Input Massal (Banyak)';
+            } else {
+                singleForm.classList.add('hidden');
+                bulkForm.classList.remove('hidden');
+                btnToggle.textContent = 'Input Satuan';
+            }
+        }
+
+        // Bersihkan format username
+        function cleanUsername(raw) {
+            return raw.trim().replace(/^@+/, '').replace(/\s+/g, '_');
+        }
+
+        // Tambah 1 Peserta (Berurutan di akhir daftar, maks 100)
+        function addSingleParticipant(e) {
+            e.preventDefault();
+            if (participants.length >= MAX_BATCH_PARTICIPANTS) {
+                showToast(`Kuota Batch 1 sudah penuh (Maksimal ${MAX_BATCH_PARTICIPANTS} orang)!`, 'alert-circle', 'text-rose-400');
+                return;
+            }
+
+            const name = document.getElementById('nameInput').value.trim();
+            const email = document.getElementById('emailInput').value.trim();
+            const whatsapp = document.getElementById('waInput').value.trim();
+            const platform = document.getElementById('platformSelect').value;
+            const rawUsername = document.getElementById('usernameInput').value;
+            const username = cleanUsername(rawUsername);
+            const selectedActions = Array.from(document.querySelectorAll('input[name="adminActions"]:checked')).map(cb => cb.value);
+
+            if (!username || !name) return;
+
+            if (selectedActions.length === 0) {
+                showToast('Pilih minimal 1 target interaksi!', 'alert-circle', 'text-amber-400');
+                return;
+            }
+
+            // Cek duplikat
+            const exists = participants.some(p => p.username.toLowerCase() === username.toLowerCase() && p.platform === platform);
+            if (exists) {
+                showToast(`Akun @${username} sudah terdaftar di ${platform}!`, 'alert-circle', 'text-amber-400');
+                return;
+            }
+
+            // Gunakan push() agar masuk sesuai urutan pendaftaran
+            participants.push({
+                id: Date.now().toString(),
+                name: name,
+                email: email,
+                whatsapp: whatsapp,
+                username: username,
+                platform: platform,
+                actions: selectedActions,
+                won: false,
+                round: null
+            });
+
+            document.getElementById('nameInput').value = '';
+            document.getElementById('emailInput').value = '';
+            document.getElementById('waInput').value = '';
+            document.getElementById('usernameInput').value = '';
+            saveData();
+            renderAll();
+            showToast(`${name} (@${username}) masuk antrean No. ${participants.length}!`);
+        }
+
+        // Tambah Banyak Peserta (Berurutan, otomatis berhenti di 100)
+        function addBulkParticipants(e) {
+            e.preventDefault();
+            if (participants.length >= MAX_BATCH_PARTICIPANTS) {
+                showToast(`Kuota Batch 1 sudah penuh (Maksimal ${MAX_BATCH_PARTICIPANTS} orang)!`, 'alert-circle', 'text-rose-400');
+                return;
+            }
+
+            const platform = document.getElementById('bulkPlatformSelect').value;
+            const lines = document.getElementById('bulkTextarea').value.split('\n');
+            let addedCount = 0;
+            let skippedFull = false;
+
+            lines.forEach((line, index) => {
+                if (participants.length >= MAX_BATCH_PARTICIPANTS) {
+                    skippedFull = true;
+                    return;
+                }
+                const username = cleanUsername(line);
+                if (username) {
+                    const exists = participants.some(p => p.username.toLowerCase() === username.toLowerCase() && p.platform === platform);
+                    if (!exists) {
+                        participants.push({
+                            id: (Date.now() + index).toString(),
+                            name: username,
+                            email: '-',
+                            whatsapp: '-',
+                            username: username,
+                            platform: platform,
+                            won: false,
+                            round: null
+                        });
+                        addedCount++;
+                    }
+                }
+            });
+
+            document.getElementById('bulkTextarea').value = '';
+            toggleBulkInput();
+            saveData();
+            renderAll();
+
+            if (skippedFull) {
+                showToast(`${addedCount} peserta ditambahkan. Kuota Batch 1 mentok 100 orang!`, 'alert-circle', 'text-amber-400');
+            } else {
+                showToast(`${addedCount} peserta baru masuk antrean berurutan!`);
+            }
+        }
+
+        // Geser urutan peserta ke atas atau ke bawah
+        function moveParticipant(index, direction) {
+            const newIndex = index + direction;
+            if (newIndex < 0 || newIndex >= participants.length) return;
+            
+            const temp = participants[index];
+            participants[index] = participants[newIndex];
+            participants[newIndex] = temp;
+            
+            saveData();
+            renderAll();
+        }
+
+        // Hapus Peserta
+        function removeParticipant(id) {
+            participants = participants.filter(p => p.id !== id);
+            saveData();
+            renderAll();
+            showToast('Peserta dihapus dari antrean', 'trash-2', 'text-rose-400');
+        }
+
+        // Filter Daftar Peserta
+        function setFilter(filter) {
+            currentFilter = filter;
+            ['tabAll', 'tabWaiting', 'tabWon'].forEach(id => {
+                const el = document.getElementById(id);
+                el.classList.remove('bg-white', 'text-slate-800', 'shadow-sm');
+                el.classList.add('text-slate-600');
+            });
+
+            const activeId = filter === 'all' ? 'tabAll' : filter === 'waiting' ? 'tabWaiting' : 'tabWon';
+            const activeEl = document.getElementById(activeId);
+            activeEl.classList.add('bg-white', 'text-slate-800', 'shadow-sm');
+            activeEl.classList.remove('text-slate-600');
+
+            renderParticipantList();
+        }
+
+        // Proses Giliran Berurutan (Tanpa Acak)
+        function processNextQueue() {
+            const eligible = participants.filter(p => !p.won);
+            const drawCount = parseInt(document.getElementById('winnerCountInput').value);
+
+            if (eligible.length === 0) {
+                showToast('Semua peserta Batch 1 sudah mendapat giliran!', 'check-circle', 'text-emerald-400');
+                return;
+            }
+
+            // Ambil peserta teratas sesuai urutan (maksimal sesuai sisa yang ada)
+            const actualCount = Math.min(drawCount, eligible.length);
+            const currentRound = winnersHistory.length + 1;
+            const selectedWinners = [];
+
+            for (let i = 0; i < actualCount; i++) {
+                const target = eligible[i];
+                const mainIndex = participants.findIndex(p => p.id === target.id);
+                if (mainIndex !== -1) {
+                    participants[mainIndex].won = true;
+                    participants[mainIndex].round = currentRound;
+                    selectedWinners.push({
+                        ...participants[mainIndex],
+                        queueNumber: mainIndex + 1
+                    });
+                }
+            }
+
+            // Simpan ke riwayat
+            winnersHistory.unshift({
+                round: currentRound,
+                timestamp: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
+                winners: selectedWinners
+            });
+
+            // Efek Confetti ringan
+            if (typeof confetti === 'function') {
+                confetti({
+                    particleCount: 60,
+                    spread: 60,
+                    origin: { y: 0.6 }
+                });
+            }
+
+            saveData();
+            renderAll();
+            showToast(`Giliran Putaran #${currentRound} berhasil ditetapkan!`);
+        }
+
+        // Preview Giliran Berikutnya di Kotak Utama
+        function updateNextQueuePreview() {
+            const eligible = participants.filter(p => !p.won);
+            const drawCount = parseInt(document.getElementById('winnerCountInput').value);
+            const spinnerDisplay = document.getElementById('spinnerDisplay');
+            const spinnerSubtext = document.getElementById('spinnerSubtext');
+            const btnDraw = document.getElementById('btnDraw');
+
+            if (participants.length === 0) {
+                spinnerDisplay.textContent = 'Antrean Kosong';
+                spinnerSubtext.textContent = 'Silakan tambahkan peserta Batch 1 (Maks. 100 akun)';
+                btnDraw.disabled = true;
+                btnDraw.classList.add('opacity-50', 'cursor-not-allowed');
+                return;
+            }
+
+            if (eligible.length === 0) {
+                spinnerDisplay.textContent = 'Batch 1 Selesai!';
+                spinnerSubtext.textContent = 'Seluruh peserta telah mendapatkan giliran follow';
+                btnDraw.disabled = true;
+                btnDraw.classList.add('opacity-50', 'cursor-not-allowed');
+                return;
+            }
+
+            btnDraw.disabled = false;
+            btnDraw.classList.remove('opacity-50', 'cursor-not-allowed');
+
+            const nextGroup = eligible.slice(0, drawCount);
+            if (nextGroup.length === 1) {
+                const queueNo = participants.findIndex(p => p.id === nextGroup[0].id) + 1;
+                spinnerDisplay.textContent = `#${queueNo} @${nextGroup[0].username}`;
+                spinnerSubtext.textContent = `Giliran berikutnya (${nextGroup[0].platform}) — Klik tombol di bawah untuk mengonfirmasi`;
+            } else {
+                const names = nextGroup.map(w => {
+                    const qNo = participants.findIndex(p => p.id === w.id) + 1;
+                    return `#${qNo} @${w.username}`;
+                }).join(', ');
+                spinnerDisplay.textContent = names;
+                spinnerSubtext.textContent = `${nextGroup.length} antrean berurutan berikutnya siap ditetapkan`;
+            }
+        }
+
+        // Render Semua Komponen UI
+        function renderAll() {
+            updateStats();
+            updateNextQueuePreview();
+            renderParticipantList();
+            renderWinnersHistory();
+        }
+
+        // Update Angka Statistik
+        function updateStats() {
+            const total = participants.length;
+            const won = participants.filter(p => p.won).length;
+            const remaining = total - won;
+            const potential = total > 0 ? total - 1 : 0;
+
+            document.getElementById('statTotal').textContent = `${total}/100`;
+            document.getElementById('statRemaining').textContent = remaining;
+            document.getElementById('statWinners').textContent = won;
+            document.getElementById('statPotential').textContent = `+${potential}`;
+            document.getElementById('badgeCount').textContent = `${total}/100 Akun`;
+            document.getElementById('roundNumber').textContent = winnersHistory.length + 1;
+
+            // Update info pada tampilan Form Peserta
+            const slotBadge = document.getElementById('participantSlotBadge');
+            if (slotBadge) {
+                slotBadge.innerHTML = `<i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Kuota Batch 1: ${total}/100 Terisi`;
+            }
+
+            const publicTurnEl = document.getElementById('publicCurrentTurn');
+            if (publicTurnEl) {
+                if (winnersHistory.length > 0) {
+                    const latest = winnersHistory[0];
+                    const turnNames = latest.winners.map(w => `#${w.queueNumber} @${w.username}`).join(', ');
+                    publicTurnEl.textContent = `Putaran #${latest.round}: ${turnNames}`;
+                } else {
+                    publicTurnEl.textContent = 'Menunggu Putaran #1 Dimulai';
+                }
+            }
+
+            const btnPublicSubmit = document.getElementById('btnPublicSubmit');
+            if (btnPublicSubmit) {
+                if (total >= MAX_BATCH_PARTICIPANTS) {
+                    btnPublicSubmit.disabled = true;
+                    btnPublicSubmit.classList.add('opacity-50', 'cursor-not-allowed');
+                    btnPublicSubmit.innerHTML = 'Kuota Batch 1 Penuh (100/100)';
+                } else {
+                    btnPublicSubmit.disabled = false;
+                    btnPublicSubmit.classList.remove('opacity-50', 'cursor-not-allowed');
+                    btnPublicSubmit.innerHTML = '<i data-lucide="send" class="w-4 h-4"></i> Daftar & Ambil Nomor Urut';
+                }
+            }
+        }
+
+        // Render Daftar Peserta dengan Nomor Urut Permanen
+        function renderParticipantList() {
+            const container = document.getElementById('participantList');
+            const searchQuery = (document.getElementById('adminSearchInput')?.value || '').toLowerCase().trim();
+            
+            // Map dengan nomor urut asli (1 - 100)
+            const indexedParticipants = participants.map((p, idx) => ({
+                ...p,
+                queueNumber: idx + 1,
+                originalIndex: idx
+            }));
+
+            let filtered = indexedParticipants;
+            if (currentFilter === 'waiting') {
+                filtered = indexedParticipants.filter(p => !p.won);
+            } else if (currentFilter === 'won') {
+                filtered = indexedParticipants.filter(p => p.won);
+            }
+
+            if (searchQuery) {
+                filtered = filtered.filter(p =>
+                    (p.name && p.name.toLowerCase().includes(searchQuery)) ||
+                    (p.username && p.username.toLowerCase().includes(searchQuery)) ||
+                    (p.whatsapp && p.whatsapp.toLowerCase().includes(searchQuery)) ||
+                    (`#${p.queueNumber}`).includes(searchQuery)
+                );
+            }
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-8 text-slate-400">
+                        <i data-lucide="users" class="w-8 h-8 mx-auto mb-2 opacity-50"></i>
+                        <p class="text-xs">Tidak ada peserta yang cocok.</p>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            container.innerHTML = filtered.map(p => {
+                const badgeColor = p.platform === 'Instagram' ? 'bg-pink-100 text-pink-700' :
+                                   p.platform === 'TikTok' ? 'bg-slate-800 text-white' :
+                                   p.platform === 'YouTube' ? 'bg-red-100 text-red-700' : 'bg-sky-100 text-sky-700';
+
+                const waClean = p.whatsapp && p.whatsapp !== '-' ? p.whatsapp.replace(/[^0-9]/g, '').replace(/^0/, '62') : '';
+
+                return `
+                    <div class="flex items-center justify-between p-3 rounded-xl border ${p.won ? 'bg-emerald-50/50 border-emerald-200' : 'bg-white border-slate-200'} hover:shadow-sm transition">
+                        <div class="flex items-center gap-3 overflow-hidden">
+                            <div class="w-8 h-8 rounded-lg ${p.won ? 'bg-emerald-600 text-white' : 'bg-purple-100 text-purple-700'} flex items-center justify-center font-extrabold text-xs shrink-0">
+                                #${p.queueNumber}
+                            </div>
+                            <div class="truncate">
+                                <p class="text-sm font-bold text-slate-800 truncate">${p.name || p.username} <span class="font-normal text-purple-600">(@${p.username})</span></p>
+                                <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
+                                    <span class="text-[10px] font-medium px-2 py-0.5 rounded-md ${badgeColor}">${p.platform}</span>
+                                    ${p.actions && p.actions.length ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-purple-50 text-purple-700">${p.actions.join(' + ')}</span>` : ''}
+                                    ${waClean ? `<a href="https://wa.me/${waClean}" target="_blank" rel="noopener noreferrer" title="Chat WhatsApp Peserta" class="text-[10px] font-semibold text-emerald-600 hover:underline flex items-center gap-0.5"><i data-lucide="message-circle" class="w-2.5 h-2.5"></i> ${p.whatsapp}</a>` : ''}
+                                    ${p.email && p.email !== '-' ? `<span class="text-[10px] text-slate-400 truncate max-w-[130px]">&bull; ${p.email}</span>` : ''}
+                                    ${p.won ? `<span class="text-[10px] font-semibold text-emerald-600 flex items-center gap-0.5"><i data-lucide="check-circle-2" class="w-3 h-3"></i> Putaran #${p.round}</span>` : ''}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button onclick="moveParticipant(${p.originalIndex}, -1)" ${p.originalIndex === 0 ? 'disabled' : ''} title="Geser Naik" class="text-slate-400 hover:text-purple-600 disabled:opacity-25 p-1 rounded hover:bg-slate-100 transition">
+                                <i data-lucide="chevron-up" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="moveParticipant(${p.originalIndex}, 1)" ${p.originalIndex === participants.length - 1 ? 'disabled' : ''} title="Geser Turun" class="text-slate-400 hover:text-purple-600 disabled:opacity-25 p-1 rounded hover:bg-slate-100 transition">
+                                <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="removeParticipant('${p.id}')" title="Hapus Peserta" class="text-slate-400 hover:text-rose-500 p-1 rounded hover:bg-rose-50 transition ml-1">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        // Export Data Peserta Batch 1 ke CSV (Excel)
+        function exportToCSV() {
+            if (participants.length === 0) {
+                showToast('Belum ada data peserta untuk diunduh!', 'alert-circle', 'text-amber-400');
+                return;
+            }
+
+            const headers = ['No Urut', 'Nama', 'Email', 'WhatsApp', 'Platform', 'Username', 'Target Interaksi', 'Status', 'Putaran'];
+            const rows = participants.map((p, idx) => [
+                idx + 1,
+                `"${(p.name || '').replace(/"/g, '""')}"`,
+                `"${(p.email || '-').replace(/"/g, '""')}"`,
+                `"${(p.whatsapp || '-').replace(/"/g, '""')}"`,
+                p.platform,
+                `@${p.username}`,
+                `"${(p.actions ? p.actions.join(' + ') : 'Follow Akun')}"`,
+                p.won ? 'Selesai' : 'Menunggu',
+                p.round || '-'
+            ]);
+
+            const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', `Arisan_Followers_Batch1_${new Date().toISOString().slice(0,10)}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            showToast('File CSV data peserta Batch 1 berhasil diunduh!');
+        }
+
+        // Render Riwayat Giliran
+        function renderWinnersHistory() {
+            const container = document.getElementById('winnersHistoryList');
+
+            if (winnersHistory.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-10 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                        <i data-lucide="list-checks" class="w-10 h-10 mx-auto text-slate-300 mb-2"></i>
+                        <p class="text-sm font-medium text-slate-600">Belum ada giliran yang ditetapkan</p>
+                        <p class="text-xs text-slate-400 mt-1">Klik tombol "Tetapkan Giliran Berikutnya" untuk memulai dari No. Urut #1.</p>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            container.innerHTML = winnersHistory.map(item => `
+                <div class="p-4 rounded-xl border border-emerald-200 bg-gradient-to-r from-emerald-50/60 to-white">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-md">
+                            Batch 1 &bull; Putaran #${item.round}
+                        </span>
+                        <span class="text-xs text-slate-400">${item.timestamp}</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
+                        ${item.winners.map(w => `
+                            <div class="flex items-center justify-between bg-white p-2.5 rounded-lg border border-slate-200 shadow-sm">
+                                <div class="flex items-center gap-2 overflow-hidden">
+                                    <span class="text-xs font-bold bg-slate-100 text-slate-700 px-2 py-1 rounded">#${w.queueNumber || '-'}</span>
+                                    <div class="truncate">
+                                        <p class="text-sm font-bold text-slate-800 truncate">@${w.username}</p>
+                                        <p class="text-[11px] text-slate-500">${w.platform}${w.actions && w.actions.length ? ` &bull; <span class="text-purple-600 font-medium">${w.actions.join(' + ')}</span>` : ''}</p>
+                                    </div>
+                                </div>
+                                <a href="${getProfileLink(w.platform, w.username)}" target="_blank" rel="noopener noreferrer" 
+                                   class="text-xs font-semibold bg-purple-600 hover:bg-purple-700 text-white px-3 py-1.5 rounded-lg transition flex items-center gap-1 shrink-0">
+                                    Kunjungi <i data-lucide="external-link" class="w-3 h-3"></i>
+                                </a>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+
+            lucide.createIcons();
+        }
+
+        // Helper Link Profil Sosial Media
+        function getProfileLink(platform, username) {
+            switch(platform) {
+                case 'Instagram': return `https://instagram.com/${username}`;
+                case 'TikTok': return `https://tiktok.com/@${username}`;
+                case 'X / Twitter': return `https://x.com/${username}`;
+                case 'YouTube': return `https://youtube.com/@${username}`;
+                default: return `https://instagram.com/${username}`;
+            }
+        }
+
+        // Salin Teks Pengumuman untuk Grup WhatsApp/Telegram
+        function copyAnnouncement() {
+            if (winnersHistory.length === 0) {
+                showToast('Belum ada giliran untuk dibagikan!', 'alert-circle', 'text-amber-400');
+                return;
+            }
+
+            const latest = winnersHistory[0];
+            let text = `📋 *ARISAN FOLLOWERS BATCH 1 - PUTARAN #${latest.round}* 📋\n\n`;
+            text += `Giliran akun yang wajib di-support hari ini (sesuai nomor urut):\n`;
+            latest.winners.forEach((w) => {
+                const tugas = w.actions && w.actions.length ? ` [${w.actions.join(' + ')}]` : '';
+                text += `No. ${w.queueNumber || '-'}. @${w.username} (${w.platform})${tugas} -> ${getProfileLink(w.platform, w.username)}\n`;
+            });
+            text += `\n📌 *ATURAN BATCH 1 (${participants.length}/100 Akun):*\nSemua peserta wajib menyelesaikan tugas interaksi akun di atas dan kirim bukti screenshot ke grup. Terima kasih! 🙏`;
+
+            // Fallback copy method kompatibel iframe
+            const textArea = document.createElement("textarea");
+            textArea.value = text;
+            document.body.appendChild(textArea);
+            textArea.select();
+            try {
+                document.execCommand('copy');
+                showToast('Teks pengumuman berhasil disalin! Siap paste ke grup WA/Telegram.');
+            } catch (err) {
+                showToast('Gagal menyalin teks.', 'alert-circle', 'text-rose-400');
+            }
+            document.body.removeChild(textArea);
+        }
+
+        // Toast Notification
+        let toastTimeout;
+        function showToast(message, iconName = 'check-circle', iconColor = 'text-emerald-400') {
+            const toastBox = document.getElementById('toastBox');
+            const toastMessage = document.getElementById('toastMessage');
+            const toastIcon = document.getElementById('toastIcon');
+
+            toastMessage.textContent = message;
+            toastIcon.setAttribute('data-lucide', iconName);
+            toastIcon.className = `w-5 h-5 ${iconColor}`;
+            lucide.createIcons();
+
+            toastBox.classList.remove('translate-y-20', 'opacity-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toastBox.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        // Modal Cara Kerja
+        function openRulesModal() {
+            const overlay = document.getElementById('modalOverlay');
+            const content = document.getElementById('modalContent');
+            content.innerHTML = `
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="font-bold text-lg text-slate-800 flex items-center gap-2">
+                        <i data-lucide="book-open" class="w-5 h-5 text-purple-600"></i>
+                        Aturan Arisan Berurutan (Batch 1)
+                    </h3>
+                    <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+                </div>
+                <ol class="space-y-3 text-sm text-slate-600 list-decimal pl-5 mb-6">
+                    <li><strong>Kuota Batch 1 (Maks. 100 Akun):</strong> Sistem membatasi maksimal 100 peserta dalam satu batch agar proses saling follow terukur dan terkendali.</li>
+                    <li><strong>Sistem Berurutan (Tanpa Acak):</strong> Giliran ditentukan murni berdasarkan nomor urut pendaftaran (#1 sampai #100). Siapa cepat mendaftar, dia mendapat giliran lebih awal.</li>
+                    <li><strong>Atur Urutan Manual:</strong> Admin dapat menggeser posisi antrean naik/turun jika diperlukan menggunakan tombol panah pada daftar.</li>
+                    <li><strong>Kewajiban Follow:</strong> Seluruh peserta Batch 1 wajib mem-follow akun yang sedang mendapat giliran.</li>
+                    <li><strong>Bagikan Hasil:</strong> Gunakan tombol <em>Salin Pengumuman Grup</em> untuk mengirim daftar akun yang harus di-follow ke grup WhatsApp/Telegram.</li>
+                </ol>
+                <button onclick="closeModal()" class="w-full bg-purple-600 hover:bg-purple-700 text-white font-semibold py-2.5 rounded-xl transition">
+                    Mengerti
+                </button>
+            `;
+            overlay.classList.remove('hidden');
+            overlay.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        // Modal Konfirmasi Reset
+        function resetAllData() {
+            const overlay = document.getElementById('modalOverlay');
+            const content = document.getElementById('modalContent');
+            content.innerHTML = `
+                <div class="text-center">
+                    <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-3">
+                        <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+                    </div>
+                    <h3 class="font-bold text-lg text-slate-800 mb-1">Reset Data Arisan?</h3>
+                    <p class="text-sm text-slate-500 mb-6">Pilih tindakan reset yang Anda inginkan di bawah ini:</p>
+                    <div class="space-y-2.5">
+                        <button onclick="executeReset('status')" class="w-full bg-amber-500 hover:bg-amber-600 text-white font-semibold py-2.5 rounded-xl transition text-sm">
+                            Reset Putaran Saja (Peserta Tetap Ada)
+                        </button>
+                        <button onclick="executeReset('all')" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-semibold py-2.5 rounded-xl transition text-sm">
+                            Hapus Semua Peserta & Riwayat
+                        </button>
+                        <button onclick="closeModal()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2.5 rounded-xl transition text-sm">
+                            Batal
+                        </button>
+                    </div>
+                </div>
+            `;
+            overlay.classList.remove('hidden');
+            overlay.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function executeReset(type) {
+            if (type === 'status') {
+                participants = participants.map(p => ({ ...p, won: false, round: null }));
+                winnersHistory = [];
+                showToast('Status giliran di-reset. Urutan kembali dari No. #1!');
+            } else {
+                participants = [];
+                winnersHistory = [];
+                showToast('Semua data Batch 1 berhasil dikosongkan.');
+            }
+            saveData();
+            renderAll();
+            closeModal();
+        }
+
+        function closeModal() {
+            const overlay = document.getElementById('modalOverlay');
+            overlay.classList.add('hidden');
+            overlay.classList.remove('flex');
+        }
+    </script>
+</body>
+</html>
